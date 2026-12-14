@@ -19,7 +19,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/tiennm99dev/tcbs-api/tcbs"
+	"github.com/tiennm99/tcbs-api/tcbs"
 )
 
 func mustEnv(name string) string {

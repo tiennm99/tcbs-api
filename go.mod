@@ -1,4 +1,4 @@
-module github.com/tiennm99dev/tcbs-api
+module github.com/tiennm99/tcbs-api
 
 go 1.26.0
 

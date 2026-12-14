@@ -28,8 +28,8 @@ the one it needs from the TCBS developer portal.
 ## Install
 
 ```bash
-go get github.com/tiennm99dev/tcbs-api/tcbs     # hand-written client
-go get github.com/tiennm99dev/tcbs-api/tcbsgen  # generated client
+go get github.com/tiennm99/tcbs-api/tcbs     # hand-written client
+go get github.com/tiennm99/tcbs-api/tcbsgen  # generated client
 ```
 
 The module is pure Go (`CGO_ENABLED=0` builds) and needs the Go version in
@@ -61,7 +61,7 @@ import (
     "log"
     "os"
 
-    "github.com/tiennm99dev/tcbs-api/tcbs"
+    "github.com/tiennm99/tcbs-api/tcbs"
 )
 
 func main() {
@@ -289,7 +289,7 @@ calls the hand-written client lacks. Each operation is named after its portal
 docs page (`stock/asset` becomes `StockAsset`).
 
 ```go
-import "github.com/tiennm99dev/tcbs-api/tcbsgen"
+import "github.com/tiennm99/tcbs-api/tcbsgen"
 
 c, err := tcbsgen.NewClientWithResponses("https://openapi.tcbs.com.vn",
     tcbsgen.WithRequestEditorFn(func(ctx context.Context, req *http.Request) error {
