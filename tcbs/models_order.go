@@ -1,5 +1,10 @@
 package tcbs
 
+import (
+	"bytes"
+	"encoding/json"
+)
+
 // --- Place Order ---
 
 // PlaceOrderRequest represents a stock order placement request.
@@ -212,6 +217,22 @@ type MarginAccountInfoResponse struct {
 	OverdueAmount   Number      `json:"overdueAmount"`
 	RiskStatus      *RiskStatus `json:"riskStatus,omitempty"`
 	TotalFeeDebt    Number      `json:"totalFeeDebt"`
+}
+
+// marginAccountInfoList decodes either a list of records or a single record.
+type marginAccountInfoList []MarginAccountInfoResponse
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (l *marginAccountInfoList) UnmarshalJSON(b []byte) error {
+	if b = bytes.TrimSpace(b); len(b) > 0 && b[0] == '{' {
+		var one MarginAccountInfoResponse
+		if err := json.Unmarshal(b, &one); err != nil {
+			return err
+		}
+		*l = marginAccountInfoList{one}
+		return nil
+	}
+	return json.Unmarshal(b, (*[]MarginAccountInfoResponse)(l))
 }
 
 // RiskPolicy represents margin risk policy parameters.

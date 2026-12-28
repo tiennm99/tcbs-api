@@ -49,7 +49,7 @@ type StockHoldingInfo struct {
 	SellExec         Number `json:"sellExec"`
 	OnHold           Number `json:"onHold"`
 	TotalQtty        Number `json:"totalQtty"`
-	Settlement       Number `json:"settlement"`
+	Settlement       Text   `json:"settlement"` // a code such as "DVP2", not a quantity
 }
 
 // --- Cash Balance ---

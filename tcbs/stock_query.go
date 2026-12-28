@@ -78,8 +78,9 @@ func (c *Client) GetMarginQuota(ctx context.Context, custodyID string) ([]Margin
 }
 
 // GetMarginAccountInfo retrieves margin account information (debt, RTT, risk ratios).
+// TCBS documents a list but answers with a single object; both are accepted.
 func (c *Client) GetMarginAccountInfo(ctx context.Context, accountNo string) ([]MarginAccountInfoResponse, error) {
-	var resp []MarginAccountInfoResponse
+	var resp marginAccountInfoList
 	err := c.get(ctx, fmt.Sprintf("/hydros/v1/account/%s/risk", accountNo), nil, &resp)
 	if err != nil {
 		return nil, err
