@@ -10,18 +10,15 @@
 // sets each operationId from a "METHOD /path" -> "Name" JSON map.
 //
 // The spec belongs to TCBS and is not stored in this repository: -in is
-// normally the portal URL, and -sha256 pins the exact file the committed
-// client was generated from, so a changed portal spec fails loudly instead of
-// silently producing a different client.
+// normally the portal URL, so each run picks up the spec TCBS publishes now.
+// Review the diff of the generated client to see what TCBS changed.
 //
 // Usage:
 //
-//	specfix -in https://.../openapi-v1.0.0.json -sha256 <hex> -ids operation-ids.json -out fixed.json
+//	specfix -in https://.../openapi-v1.0.0.json -ids operation-ids.json -out fixed.json
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -36,7 +33,6 @@ import (
 
 func main() {
 	in := flag.String("in", "", "portal OpenAPI spec: an https URL or a local JSON file")
-	sum := flag.String("sha256", "", "expected SHA-256 of the -in content (hex); empty skips the check")
 	ids := flag.String("ids", "", `JSON map of "METHOD /path" to operationId`)
 	out := flag.String("out", "", "fixed spec output path")
 	flag.Parse()
@@ -44,19 +40,16 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err := run(*in, *sum, *ids, *out); err != nil {
+	if err := run(*in, *ids, *out); err != nil {
 		fmt.Fprintln(os.Stderr, "specfix:", err)
 		os.Exit(1)
 	}
 }
 
-func run(in, wantSum, idsPath, outPath string) error {
+func run(in, idsPath, outPath string) error {
 	raw, err := load(in)
 	if err != nil {
 		return err
-	}
-	if err := checkSum(raw, wantSum); err != nil {
-		return fmt.Errorf("%s: %w", in, err)
 	}
 	var spec map[string]any
 	if err := json.Unmarshal(raw, &spec); err != nil {
@@ -105,17 +98,6 @@ func load(in string) ([]byte, error) {
 		return nil, fmt.Errorf("GET %s: spec larger than %d bytes", in, maxSpec)
 	}
 	return b, nil
-}
-
-func checkSum(b []byte, want string) error {
-	if want == "" {
-		return nil
-	}
-	sum := sha256.Sum256(b)
-	if got := hex.EncodeToString(sum[:]); !strings.EqualFold(got, want) {
-		return fmt.Errorf("sha256 %s, want %s: the spec changed; review it, then update the pinned checksum", got, want)
-	}
-	return nil
 }
 
 func readJSON(path string, v any) error {

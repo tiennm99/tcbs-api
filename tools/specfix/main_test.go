@@ -1,8 +1,6 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -121,7 +119,7 @@ func TestFixTopLevelArray(t *testing.T) {
 	}
 }
 
-func TestRunChecksSumAndURL(t *testing.T) {
+func TestRunDownloadsSpec(t *testing.T) {
 	dir := t.TempDir()
 	body := []byte(sample)
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write(body) }))
@@ -129,18 +127,20 @@ func TestRunChecksSumAndURL(t *testing.T) {
 	orig := http.DefaultTransport
 	http.DefaultTransport = srv.Client().Transport // trusts the test server's certificate
 	t.Cleanup(func() { http.DefaultTransport = orig })
-	sum := sha256.Sum256(body)
-	good := hex.EncodeToString(sum[:])
 
 	ids := filepath.Join(dir, "ids.json")
 	if err := os.WriteFile(ids, []byte(`{"GET /accounts/{accountNo}/se": "StockAsset"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	out := filepath.Join(dir, "out.json")
-	if err := run(srv.URL+"/spec.json", good, ids, out); err != nil {
-		t.Fatalf("matching checksum: %v", err)
+	if err := run(srv.URL+"/spec.json", ids, out); err != nil {
+		t.Fatal(err)
 	}
-	if err := run(srv.URL+"/spec.json", strings.Repeat("0", 64), ids, out); err == nil || !strings.Contains(err.Error(), "the spec changed") {
-		t.Fatalf("mismatched checksum: err = %v", err)
+	got, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `"operationId": "StockAsset"`) {
+		t.Errorf("output has no operationId:\n%s", got)
 	}
 }

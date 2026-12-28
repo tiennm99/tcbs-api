@@ -3,7 +3,7 @@ module github.com/tiennm99/tcbs-api
 go 1.26.0
 
 require (
-	github.com/oapi-codegen/runtime v1.7.0
+	github.com/oapi-codegen/runtime v1.10.1
 	nhooyr.io/websocket v1.8.17
 )
 
