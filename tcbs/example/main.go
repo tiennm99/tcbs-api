@@ -80,21 +80,21 @@ func main() {
 	if err != nil {
 		log.Fatalf("Failed to place order: %v", err)
 	}
-	fmt.Printf("Order placed: %s\n", order.OrderID)
+	fmt.Printf("Order response: error=%s message=%s id=%s\n", order.Error, order.Message, order.OrderID)
 
 	// 5. Get order book
 	orders, err := client.GetOrders(ctx, accountNo)
 	if err != nil {
 		log.Fatalf("Failed to get orders: %v", err)
 	}
-	fmt.Printf("Total orders: %d\n", orders.TotalCount)
+	fmt.Printf("Total orders: %d\n", len(orders.Orders)+len(orders.Data))
 
 	// 6. Get purchasing power
 	pp, err := client.GetPurchasingPower(ctx, accountNo)
 	if err != nil {
 		log.Fatalf("Failed to get purchasing power: %v", err)
 	}
-	fmt.Printf("Purchasing power: %.0f\n", pp.PP0)
+	fmt.Printf("Purchasing power: %.0f\n", max(pp.PurchasingPower, pp.PP0).Float())
 
 	// 7. Derivative - get cash status
 	if subAccount := os.Getenv("TCBS_DERIVATIVE_SUB_ACCOUNT"); subAccount != "" {
@@ -103,20 +103,20 @@ func main() {
 			log.Fatalf("Failed to get derivative cash status: %v", err)
 		}
 		if cashStatus.Data != nil {
-			fmt.Printf("Derivative NAV: %.0f\n", cashStatus.Data.NAV)
+			fmt.Printf("Derivative NAV: %.0f\n", cashStatus.Data.NAV.Float())
 		}
 	}
 
 	// 8. Get derivative market info
-	derivatives, err := client.GetDerivativeMarketInfo(ctx, []string{"VN30F2503"})
+	derivatives, err := client.GetDerivativeMarketInfo(ctx)
 	if err != nil {
 		log.Fatalf("Failed to get derivative info: %v", err)
 	}
 	for _, d := range derivatives {
-		fmt.Printf("%s: last=%.1f OI=%.0f\n", d.Ticker, d.LastPrice, d.OpenInterest)
+		fmt.Printf("%s: match=%.1f open volume=%.0f\n", d.Symbol, d.MatchPrice.Float(), d.OpenVol.Float())
 	}
 
-	// 9. Get supply/demand (15-minute)
+	// 9. Get daily supply/demand
 	sd, err := client.GetSupplyDemand(ctx, "FPT", "all")
 	if err != nil {
 		log.Fatalf("Failed to get supply/demand: %v", err)

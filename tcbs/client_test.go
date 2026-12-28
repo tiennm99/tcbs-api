@@ -3,6 +3,7 @@ package tcbs
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -113,5 +114,24 @@ func TestAPIError_TruncatesBody(t *testing.T) {
 	e := &APIError{StatusCode: 500, Body: strings.Repeat("x", 2000)}
 	if got := e.Error(); len(got) > 600 {
 		t.Errorf("expected truncated error, got %d bytes", len(got))
+	}
+}
+
+func TestDecodeError(t *testing.T) {
+	client, _, _ := serve(t, `{"rc":"1","data":"unexpected"}`)
+
+	_, err := client.PlaceDerivativeNormalOrder(context.Background(), &DerivativeNormalOrderRequest{})
+	var decodeErr *DecodeError
+	if !errors.As(err, &decodeErr) {
+		t.Fatalf("expected *DecodeError, got %T: %v", err, err)
+	}
+	if decodeErr.StatusCode != http.StatusOK || decodeErr.Body != `{"rc":"1","data":"unexpected"}` {
+		t.Errorf("unexpected error: %+v", decodeErr)
+	}
+	if !strings.Contains(err.Error(), "may have been carried out") {
+		t.Errorf("Error() must warn against resending: %s", err)
+	}
+	if strings.Contains(err.Error(), decodeErr.Body) {
+		t.Error("Error() must not include the response body")
 	}
 }

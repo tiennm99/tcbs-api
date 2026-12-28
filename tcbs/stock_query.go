@@ -140,7 +140,7 @@ type CashStatementParams struct {
 // GetCashStatements retrieves cash statement history.
 func (c *Client) GetCashStatements(ctx context.Context, params CashStatementParams) (*TransHistCashStatementsResponse, error) {
 	query := url.Values{}
-	query.Set("accountNo", params.AccountNo)
+	query.Set("acctno", params.AccountNo)
 	query.Set("fromDate", params.FromDate)
 	query.Set("toDate", params.ToDate)
 	query.Set("pageSize", params.PageSize)
@@ -170,7 +170,7 @@ func (c *Client) GetMarginInfo(ctx context.Context, params MarginInfoParams) (*M
 	query := url.Values{}
 	query.Set("acctno", params.AccountNo)
 	query.Set("fromdate", params.FromDate)
-	query.Set("toDate", params.ToDate)
+	query.Set("todate", params.ToDate)
 	query.Set("page", params.Page)
 	query.Set("size", params.Size)
 	query.Set("custodycd", params.CustodyCD)

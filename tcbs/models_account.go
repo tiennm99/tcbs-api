@@ -10,11 +10,13 @@ type AccountInformationResponse struct {
 
 // BasicInfo holds basic account information.
 type BasicInfo struct {
-	TcbsID     string `json:"tcbsId"`
-	Code105C   string `json:"code105C"`
-	Status     string `json:"status"`
-	Type       string `json:"type"`
-	Depository bool   `json:"depository"`
+	CustodyCode string `json:"custodyCode"`
+	FullName    string `json:"fullName"`
+	TcbsID      string `json:"tcbsId"`
+	Code105C    string `json:"code105C"`
+	Status      string `json:"status"`
+	Type        string `json:"type"`
+	Depository  bool   `json:"depository"`
 }
 
 // PersonalInfo holds personal information.
@@ -57,6 +59,7 @@ type IdentityCard struct {
 
 // BankSubAccount represents a sub-account linked to a bank.
 type BankSubAccount struct {
+	BankCode        string `json:"bankCode"`
 	AccountNo       string `json:"accountNo"`
 	AccountName     string `json:"accountName"`
 	AccountType     string `json:"accountType"`

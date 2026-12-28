@@ -103,6 +103,26 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("tcbs: API error status=%d body=%s", e.StatusCode, body)
 }
 
+// DecodeError reports a successful HTTP response whose body does not match the
+// expected shape. For a call that places an order or moves money, TCBS may have
+// carried it out: check the order book or balance before sending it again. Body
+// holds the raw response and may be sensitive.
+type DecodeError struct {
+	Method     string
+	StatusCode int
+	Body       string
+	Err        error
+}
+
+func (e *DecodeError) Error() string {
+	if e.Method != http.MethodGet {
+		return fmt.Sprintf("tcbs: status=%d but the response could not be decoded; the request may have been carried out: %v", e.StatusCode, e.Err)
+	}
+	return fmt.Sprintf("tcbs: decode response status=%d: %v", e.StatusCode, e.Err)
+}
+
+func (e *DecodeError) Unwrap() error { return e.Err }
+
 // newAPIError builds an APIError, decoding {code,message} from the body when present.
 func newAPIError(statusCode int, body []byte) *APIError {
 	apiErr := &APIError{StatusCode: statusCode, Body: string(body)}
@@ -175,7 +195,7 @@ func (c *Client) doRequest(ctx context.Context, method, path string, query url.V
 
 	if result != nil {
 		if err := json.Unmarshal(respBody, result); err != nil {
-			return fmt.Errorf("tcbs: unmarshal response: %w", err)
+			return &DecodeError{Method: method, StatusCode: resp.StatusCode, Body: string(respBody), Err: err}
 		}
 	}
 

@@ -34,6 +34,7 @@ type MarketStockInfo struct {
 	OpenVol         Number `json:"openVol"`
 	BuyForeignQtty  Number `json:"buyForeignQtty"`
 	SellForeignQtty Number `json:"sellForeignQtty"`
+	Room            Text   `json:"room"`
 	IndexNumber     Number `json:"indexNumber"`
 }
 
@@ -45,61 +46,101 @@ type MarketStockInfoResponse struct {
 
 // --- Foreign Room (REST) ---
 
-// ForeignRoomInfo represents foreign investor room information.
+// ForeignRoomInfo is one row of GET /tartarus/v1/tickerSnaps.
 type ForeignRoomInfo struct {
-	Ticker      string  `json:"ticker"`
-	TotalRoom   float64 `json:"totalRoom"`
-	CurrentRoom float64 `json:"currentRoom"`
-	BuyVol      float64 `json:"buyVol"`
-	SellVol     float64 `json:"sellVol"`
+	Symbol          string `json:"symbol"`
+	CeilPrice       Number `json:"ceilPrice"`
+	FloorPrice      Number `json:"floorPrice"`
+	RefPrice        Number `json:"refPrice"`
+	BidPrice01      Number `json:"bidPrice01"`
+	BidPrice02      Number `json:"bidPrice02"`
+	BidPrice03      Number `json:"bidPrice03"`
+	BidQtty01       Number `json:"bidQtty01"`
+	BidQtty02       Number `json:"bidQtty02"`
+	BidQtty03       Number `json:"bidQtty03"`
+	OfferPrice01    Number `json:"offerPrice01"`
+	OfferPrice02    Number `json:"offerPrice02"`
+	OfferPrice03    Number `json:"offerPrice03"`
+	OfferQtty01     Number `json:"offerQtty01"`
+	OfferQtty02     Number `json:"offerQtty02"`
+	OfferQtty03     Number `json:"offerQtty03"`
+	MatchPrice      Number `json:"matchPrice"`
+	MatchQtty       Number `json:"matchQtty"`
+	Change          Number `json:"change"`
+	ChangePercent   Number `json:"changePercent"`
+	Open            Number `json:"open"`
+	High            Number `json:"high"`
+	Low             Number `json:"low"`
+	Avg             Number `json:"avg"`
+	TotalVolume     Number `json:"totalVolume"`
+	TotalValue      Number `json:"totalValue"`
+	BuyForeignQtty  Number `json:"buyForeignQtty"`
+	SellForeignQtty Number `json:"sellForeignQtty"`
+	Room            Text   `json:"room"` // shares foreign investors can still buy
+}
+
+// ForeignRoomResponse is the tickerSnaps response envelope.
+type ForeignRoomResponse struct {
+	Data        []ForeignRoomInfo `json:"data"`
+	TradingDate string            `json:"tradingDate"` // DD/MM/YYYY
 }
 
 // --- Put-Through (REST) ---
 
+// PutThroughResponse holds the put-through advertisements and matches of an exchange.
+type PutThroughResponse struct {
+	BuyAdv  []PutThroughAdvertisementInfo `json:"buyAdv"`
+	SellAdv []PutThroughAdvertisementInfo `json:"sellAdv"`
+	Match   []PutThroughMatchInfo         `json:"match"`
+}
+
 // PutThroughMatchInfo represents put-through match information.
 type PutThroughMatchInfo struct {
-	Symbol           string  `json:"symbol"`
-	Price            float64 `json:"price"`
-	Vol              float64 `json:"vol"`
-	Val              float64 `json:"val"`
-	Time             string  `json:"time"`
-	AccumulatedValue float64 `json:"accumulatedValue"`
+	Symbol           string `json:"symbol"`
+	Price            Number `json:"price"`
+	Vol              Number `json:"vol"`
+	Val              Number `json:"val"`
+	Time             string `json:"time"`
+	AccumulatedValue Number `json:"accumulatedValue"`
 }
 
 // PutThroughAdvertisementInfo represents put-through advertisement information.
 type PutThroughAdvertisementInfo struct {
-	Symbol  string  `json:"symbol"`
-	Price   float64 `json:"price"`
-	Vol     float64 `json:"vol"`
-	Time    string  `json:"time"`
-	Status  int     `json:"status"`
-	Color   int     `json:"color"`
-	OrderID string  `json:"orderId"`
-	Side    string  `json:"side"`
+	Symbol  string `json:"symbol"`
+	Price   Number `json:"price"`
+	Vol     Number `json:"vol"`
+	Time    string `json:"time"`
+	Status  Number `json:"status"`
+	Color   Number `json:"color"`
+	OrderID string `json:"orderId"`
+	Side    string `json:"side"`
 }
 
 // --- Intraday History ---
 
 // IntradayHistoryResponse represents intraday price matching history.
 type IntradayHistoryResponse struct {
-	Ticker string                `json:"ticker"`
-	Page   int                   `json:"page"`
-	Size   int                   `json:"size"`
-	Data   []IntradayHistoryItem `json:"data"`
+	Ticker        string                `json:"ticker"`
+	Page          int                   `json:"page"`
+	Size          int                   `json:"size"`
+	HeadIndex     int                   `json:"headIndex"`
+	NumberOfItems int                   `json:"numberOfItems"`
+	Total         int                   `json:"total"`
+	Data          []IntradayHistoryItem `json:"data"`
 }
 
 // IntradayHistoryItem represents a single intraday trade.
 type IntradayHistoryItem struct {
-	P   float64 `json:"p"`
-	V   float64 `json:"v"`
-	CP  float64 `json:"cp"`
-	RCP float64 `json:"rcp"`
-	A   string  `json:"a"`
-	BA  float64 `json:"ba"`
-	SA  float64 `json:"sa"`
-	HL  bool    `json:"hl"`
-	PCP float64 `json:"pcp"`
-	T   string  `json:"t"`
+	P   Number `json:"p"`
+	V   Number `json:"v"`
+	CP  Number `json:"cp"`
+	RCP Number `json:"rcp"`
+	A   string `json:"a"`
+	BA  Number `json:"ba"`
+	SA  Number `json:"sa"`
+	HL  bool   `json:"hl"`
+	PCP Number `json:"pcp"`
+	T   string `json:"t"`
 }
 
 // --- Supply & Demand ---
@@ -112,23 +153,23 @@ type SupplyDemandResponse struct {
 
 // SupplyDemandItem represents a single supply/demand data point (bsa-month).
 type SupplyDemandItem struct {
-	BUP float64 `json:"bup"`
-	SDP float64 `json:"sdp"`
-	BSR float64 `json:"bsr"`
-	T   string  `json:"t"`
+	BUP Number `json:"bup"`
+	SDP Number `json:"sdp"`
+	BSR Number `json:"bsr"`
+	T   string `json:"t"`
 }
 
 // SupplyDemand15mItem represents a 15-minute supply/demand data point (bsa, bsa-ext).
 type SupplyDemand15mItem struct {
-	BU  float64 `json:"bu"`
-	BMS float64 `json:"bms"`
-	BUP float64 `json:"bup"`
-	SD  float64 `json:"sd"`
-	SMS string  `json:"sms"`
-	SDP float64 `json:"sdp"`
-	BSR float64 `json:"bsr"`
-	T   string  `json:"t"`
-	S   int64   `json:"s"`
+	BU  Number `json:"bu"`
+	BMS Number `json:"bms"`
+	BUP Number `json:"bup"`
+	SD  Number `json:"sd"`
+	SMS Number `json:"sms"`
+	SDP Number `json:"sdp"`
+	BSR Number `json:"bsr"`
+	T   string `json:"t"`
+	S   Number `json:"s"`
 }
 
 // SupplyDemand15mResponse wraps a list of 15-minute supply/demand items.

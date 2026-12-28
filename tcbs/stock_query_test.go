@@ -33,7 +33,7 @@ func TestGetPurchasingPower(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if resp.PP0 != 100000000 {
-		t.Errorf("expected PP0=100000000, got %.0f", resp.PP0)
+		t.Errorf("expected PP0=100000000, got %v", resp.PP0)
 	}
 }
 
@@ -109,7 +109,7 @@ func TestGetPurchasingPowerBySymbol(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if resp.PP0 != 50000000 {
-		t.Errorf("unexpected PP0: %.0f", resp.PP0)
+		t.Errorf("unexpected PP0: %v", resp.PP0)
 	}
 }
 
@@ -123,7 +123,7 @@ func TestGetPurchasingPowerBySymbolPrice(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if resp.MaxBuyQuantity != 100 {
-		t.Errorf("unexpected MaxBuyQuantity: %.0f", resp.MaxBuyQuantity)
+		t.Errorf("unexpected MaxBuyQuantity: %v", resp.MaxBuyQuantity)
 	}
 }
 
@@ -187,6 +187,9 @@ func TestGetCashBalance(t *testing.T) {
 
 func TestGetMarginInfo(t *testing.T) {
 	client, _ := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		if got := r.URL.Query().Get("todate"); got != "2025-01-31" {
+			t.Errorf("unexpected todate: %q", got)
+		}
 		writeJSON(t, w, MarginInfoResponse{
 			Response: &MarginInfoData{TotalRow: 3},
 		})
@@ -211,6 +214,9 @@ func TestGetCashStatements(t *testing.T) {
 		}
 		if r.URL.Query().Get("fromDate") != "2025-01-01" {
 			t.Errorf("unexpected fromDate: %s", r.URL.Query().Get("fromDate"))
+		}
+		if got := r.URL.Query().Get("acctno"); got != "ACC001" {
+			t.Errorf("unexpected acctno: %q", got)
 		}
 		writeJSON(t, w, TransHistCashStatementsResponse{
 			Response: &TransHistCashStatementsData{TotalCount: 3},
@@ -277,5 +283,54 @@ func TestGetCashBalance_StringNumbers(t *testing.T) {
 	}
 	if len(c.IAInfos) != 1 || c.IAInfos[0].Available != 300000 {
 		t.Errorf("unexpected IA info: %+v", c.IAInfos)
+	}
+}
+
+func TestPortalResponseShapes(t *testing.T) {
+	ctx := context.Background()
+
+	client, _, _ := serve(t, `{"orders":[{"orderId":"ORD-1","symbol":"VNM","price":10000,"quantity":"100","status":"FILLED"}]}`)
+	orders, err := client.GetOrders(ctx, "ACC001")
+	if err != nil {
+		t.Fatalf("GetOrders: %v", err)
+	}
+	if len(orders.Orders) != 1 || orders.Orders[0].OrderID != "ORD-1" || orders.Orders[0].Quantity != 100 {
+		t.Errorf("unexpected orders: %+v", orders)
+	}
+
+	client, _, _ = serve(t, `{"assets":[{"symbol":"VNM","quantity":"500","avgPrice":78500,"marketValue":40250000}]}`)
+	assets, err := client.GetStockAssets(ctx, "ACC001")
+	if err != nil {
+		t.Fatalf("GetStockAssets: %v", err)
+	}
+	if len(assets.Assets) != 1 || assets.Assets[0].Quantity != 500 {
+		t.Errorf("unexpected assets: %+v", assets)
+	}
+
+	client, _, _ = serve(t, `{"purchasingPower":150000000,"maxQuantity":2884}`)
+	pp, err := client.GetPurchasingPower(ctx, "ACC001")
+	if err != nil {
+		t.Fatalf("GetPurchasingPower: %v", err)
+	}
+	if pp.PurchasingPower != 150000000 || pp.MaxQuantity != 2884 {
+		t.Errorf("unexpected purchasing power: %+v", pp)
+	}
+
+	client, _, _ = serve(t, `{"totalCount":1,"data":[{"orderId":"ORD-1","timeExec":"2024-09-16T17:05:20"}]}`)
+	matches, err := client.GetMatchingDetails(ctx, "ACC001")
+	if err != nil {
+		t.Fatalf("GetMatchingDetails: %v", err)
+	}
+	if len(matches.Data) != 1 || matches.Data[0].TimeExec != "2024-09-16T17:05:20" {
+		t.Errorf("unexpected matches: %+v", matches)
+	}
+
+	client, _, _ = serve(t, `{"response":{"data":[{"transactionDate":"2022-12-16","creditAmount":"2814359"},{"transationDate":"2022-12-17"}]}}`)
+	cash, err := client.GetCashStatements(ctx, CashStatementParams{})
+	if err != nil {
+		t.Fatalf("GetCashStatements: %v", err)
+	}
+	if d := cash.Response.Data; len(d) != 2 || d[0].TransactionDate != "2022-12-16" || d[0].CreditAmount != 2814359 || d[1].TransactionDate != "2022-12-17" {
+		t.Errorf("unexpected statements: %+v", d)
 	}
 }

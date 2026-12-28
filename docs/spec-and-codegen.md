@@ -10,11 +10,11 @@ tree.
 
 | Edition | Description | Operations | Used by |
 |---|---|---|---|
-| Earlier edition | Title "iFlash Open API", Vietnamese summaries, production and SIT servers; not published on the portal today | 46 (41 REST, 5 WebSocket) | the hand-written [`tcbs`](../tcbs/) package |
-| Current portal spec | Title "TCBS iFlash Open API", English, production server only, at `https://developers.tcbs.com.vn/specs/openapi-v1.0.0.json` | 48 REST | [`tools/specfix`](../tools/specfix/), then [`tcbsgen`](../tcbsgen/) |
+| Earlier edition | Title "iFlash Open API", Vietnamese summaries, production and SIT servers; not published on the portal today | 46 (41 REST, 5 WebSocket) | extra response fields in the hand-written [`tcbs`](../tcbs/) package |
+| Current portal spec | Title "TCBS iFlash Open API", English, production server only, at `https://developers.tcbs.com.vn/specs/openapi-v1.0.0.json` | 48 REST | the requests and responses of `tcbs`; [`tools/specfix`](../tools/specfix/), then [`tcbsgen`](../tcbsgen/) |
 
-`go generate ./tcbsgen` downloads the current portal spec, pins it by SHA-256,
-and writes the repaired copy to `tcbsgen/openapi.json`, which is gitignored.
+`go generate ./tcbsgen` downloads the current portal spec and writes the
+repaired copy to `tcbsgen/openapi.json`, which is gitignored.
 
 What differs between the editions:
 
@@ -43,13 +43,27 @@ What differs between the editions:
   `marketValue`), while the older spec returns `stock[]` of
   `StockHoldingInfo` with 24 fields.
 
-## Why `tcbs` follows the older spec
+## How `tcbs` combines the two editions
 
-The hand-written client predates the portal spec and models the richer
-response shapes of the earlier edition. Which shape the live API
-returns for holdings and cash is not confirmed, so `tcbs` keeps the older
-shapes until a live response settles it. `tcbsgen` follows the portal
-exactly, so the two clients can be compared against the same account.
+Requests follow the portal: paths, query names and body fields. Responses
+accept the portal's shape and keep the extra fields of the earlier edition,
+because live responses are not confirmed. Where the two disagree:
+
+- `GetOrders` fills `Orders` (portal) or `Data` (earlier edition).
+- `GetStockAssets` fills `Assets` (portal) or `Stock` (earlier edition).
+- `GetPurchasingPower` and its variants by symbol have the fields of both.
+- `CancelOrder` fills `Error` and `Message` (portal) or `Data` (earlier
+  edition).
+- Derivative order calls and margin deposits and withdrawals return `data` as a
+  `tcbs.List`, which accepts an array, a single object or `null`.
+
+`tcbsgen` follows the portal exactly, so the two clients can be compared
+against the same account.
+
+The portal's documentation pages also show example responses, and these differ
+from the types in its own spec: a derivative `orderNo` appears as `9` as well
+as `"37"`, and `volume` as `"4"`. `tcbs` decodes those examples through
+`tcbs.Number` and `tcbs.Text`.
 
 ## Defects in the portal spec
 
@@ -78,7 +92,7 @@ client (see the package comment in
    method.
 
 On the current spec, `specfix` reports
-`288 flattened fields nested, 2 stray path params dropped, 48 operationIds set`.
+`296 flattened fields nested, 2 stray path params dropped, 48 operationIds set`.
 
 ### Gaps `specfix` does not repair
 
@@ -95,13 +109,9 @@ On the current spec, `specfix` reports
   itself shows this: `printAmount` and `intAmount` in
   `MarginInfoResponseArray` are typed `number` with the example `"0E-10"`.
   `tcbs.Number` accepts a JSON number, a numeric string (`"1000"`,
-  `"0E-10"`), `null` or `""`, but `tcbs` uses it only on the fields known to
-  arrive as strings: holdings (`StockHoldingInfo`), cash (`CashInvestment`,
-  `IAInfo`), REST stock prices (`MarketStockInfo`) and the margin risk models
-  (`MarginAccountInfoResponse`, `MarginQuotaResponse`, `RiskPolicy`). Its
-  other numeric fields, including every derivative and WebSocket model, are
-  plain `float64`/`int` and fail the same way as `tcbsgen`, whose generated
-  models use plain `int64`/`float64` throughout: such a response makes the
+  `"0E-10"`), `null` or `""`, and `tcbs` uses it for every numeric REST
+  response field except paging counters. The WebSocket models of `tcbs` and all
+  models of `tcbsgen` use plain numeric types: such a response makes the
   whole call fail to decode. The portal's stock price-board page shows the
   stream sending prices as strings (`"matchPrice":"24550"`).
 
@@ -127,14 +137,16 @@ go generate ./tcbsgen
 git diff --stat tcbsgen
 ```
 
-`go generate` runs the two directives in
+`go generate` runs the three directives in
 [`tcbsgen/generate.go`](../tcbsgen/generate.go): `specfix` downloads the
-portal spec, verifies its SHA-256, and writes the repaired
-`tcbsgen/openapi.json`; then oapi-codegen (`@latest`, configured by
+current portal spec and writes the repaired `tcbsgen/openapi.json`; `go get`
+updates `oapi-codegen/runtime` in `go.mod`, because newer generated code can
+need a newer runtime; then oapi-codegen (`@latest`, configured by
 `tcbsgen/oapi-codegen.yaml`) writes `tcbsgen/client.gen.go`.
 
-- If the checksum check fails, TCBS has published a changed spec. Review the
-  change, put the new checksum in `tcbsgen/generate.go`, and regenerate.
+- The spec is not pinned, so each run follows what TCBS publishes. Review the
+  diff of `client.gen.go`: a renamed parameter or a reshaped response can also
+  affect the hand-written `tcbs` client.
 - If `specfix` stops on an operation-ID mismatch, add or rename the entry in
   `tcbsgen/operation-ids.json` and run it again.
 

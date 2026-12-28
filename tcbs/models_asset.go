@@ -1,14 +1,27 @@
 package tcbs
 
+import "encoding/json"
+
 // --- Stock Assets ---
 
-// SeInfoDTO represents stock asset information.
+// SeInfoDTO represents stock asset information. The portal documents Assets;
+// an earlier edition of the spec documents Stock and the account fields. Only
+// one of the two lists is filled.
 type SeInfoDTO struct {
 	Object    string             `json:"object"`
 	AccountNo string             `json:"accountNo"`
 	CustodyID string             `json:"custodyID"`
 	FullName  string             `json:"fullName"`
 	Stock     []StockHoldingInfo `json:"stock"`
+	Assets    []StockAsset       `json:"assets"`
+}
+
+// StockAsset is a single holding in the form the portal documents.
+type StockAsset struct {
+	Symbol      string `json:"symbol"`
+	Quantity    Number `json:"quantity"`
+	AvgPrice    Number `json:"avgPrice"`
+	MarketValue Number `json:"marketValue"`
 }
 
 // StockHoldingInfo represents a single stock holding.
@@ -101,24 +114,41 @@ type TransHistCashStatementsResponse struct {
 type TransHistCashStatementsData struct {
 	PageIndex      int                  `json:"pageIndex"`
 	PageSize       int                  `json:"pageSize"`
-	TotalCreditAmt int64                `json:"totalCreditAmount"`
-	TotalDebitAmt  int64                `json:"totalDebitAmount"`
+	TotalCreditAmt Number               `json:"totalCreditAmount"`
+	TotalDebitAmt  Number               `json:"totalDebitAmount"`
 	TotalCount     int                  `json:"totalCount"`
 	Data           []CashStatementEntry `json:"data"`
 }
 
 // CashStatementEntry represents a single cash statement entry.
 type CashStatementEntry struct {
-	CustodyID       string  `json:"custodyID"`
-	TransactionCode string  `json:"transactionCode"`
-	DebitAmount     float64 `json:"debitAmount"`
-	TransactionName string  `json:"transactionName"`
-	Descriptions    string  `json:"descriptions"`
-	BusinessDate    string  `json:"businessDate"`
-	TransactionNum  string  `json:"transactionNum"`
-	AccountNo       string  `json:"accountNo"`
-	TransactionDate string  `json:"transationDate"` // note: typo in spec
-	CreditAmount    float64 `json:"creditAmount"`
+	CustodyID       string `json:"custodyID"`
+	TransactionCode string `json:"transactionCode"`
+	DebitAmount     Number `json:"debitAmount"`
+	TransactionName string `json:"transactionName"`
+	Descriptions    string `json:"descriptions"`
+	BusinessDate    string `json:"businessDate"`
+	TransactionNum  string `json:"transactionNum"`
+	AccountNo       string `json:"accountNo"`
+	TransactionDate string `json:"transactionDate"`
+	CreditAmount    Number `json:"creditAmount"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler. It also accepts the misspelled
+// "transationDate" key of the earlier spec edition.
+func (e *CashStatementEntry) UnmarshalJSON(b []byte) error {
+	type plain CashStatementEntry
+	v := struct {
+		*plain
+		Misspelled string `json:"transationDate"`
+	}{plain: (*plain)(e)}
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	if e.TransactionDate == "" {
+		e.TransactionDate = v.Misspelled
+	}
+	return nil
 }
 
 // --- Margin Info ---
@@ -137,19 +167,19 @@ type MarginInfoData struct {
 
 // MarginInfoItem represents a single margin/debt record.
 type MarginInfoItem struct {
-	RemainingInterestFee float64 `json:"remainingInterestFee"`
-	ReleasedDay          int     `json:"releasedDay"`
-	PrintAmount          float64 `json:"printAmount"`
-	PaidInterestFee      float64 `json:"paidInterestFee"`
-	IntAmount            float64 `json:"intAmount"`
-	ReleaseDate          string  `json:"releaseDate"`
-	Rate2                float64 `json:"rate2"`
-	OverDueDate          string  `json:"overDueDate"`
-	PaidFee              float64 `json:"paidFee"`
-	ReleasedAmount       float64 `json:"releasedAmount"`
-	RemainingFee         float64 `json:"remainingFee"`
-	IntPaid              float64 `json:"intPaid"`
-	PrinPaid             float64 `json:"prinPaid"`
+	RemainingInterestFee Number `json:"remainingInterestFee"`
+	ReleasedDay          Number `json:"releasedDay"`
+	PrintAmount          Number `json:"printAmount"`
+	PaidInterestFee      Number `json:"paidInterestFee"`
+	IntAmount            Number `json:"intAmount"`
+	ReleaseDate          string `json:"releaseDate"`
+	Rate2                Number `json:"rate2"`
+	OverDueDate          string `json:"overDueDate"`
+	PaidFee              Number `json:"paidFee"`
+	ReleasedAmount       Number `json:"releasedAmount"`
+	RemainingFee         Number `json:"remainingFee"`
+	IntPaid              Number `json:"intPaid"`
+	PrinPaid             Number `json:"prinPaid"`
 }
 
 // --- Supplementary Loan Package ---
@@ -162,10 +192,10 @@ type SupplementaryLoanPackageResponse struct {
 
 // MarginSureView represents a margin-sure insurance package.
 type MarginSureView struct {
-	ID              float64              `json:"id"`
+	ID              Number               `json:"id"`
 	Name            string               `json:"name"`
 	Code            string               `json:"code"`
-	SubscriptionFee float64              `json:"subscriptionFee"`
+	SubscriptionFee Number               `json:"subscriptionFee"`
 	Status          string               `json:"status"`
 	Proposals       []MarginSureProposal `json:"proposals"`
 	Default         bool                 `json:"default"`
@@ -173,11 +203,11 @@ type MarginSureView struct {
 
 // MarginSureProposal represents a proposal within a margin-sure package.
 type MarginSureProposal struct {
-	ID                       float64 `json:"id"`
-	MarginInsuranceID        float64 `json:"marginInsuranceId"`
-	InterestAdjustmentValue  float64 `json:"interestAdjustmentValue"`
-	InterestPercentThreshold float64 `json:"interestPercentThreshold"`
-	ThresholdType            string  `json:"thresholdType"`
+	ID                       Number `json:"id"`
+	MarginInsuranceID        Number `json:"marginInsuranceId"`
+	InterestAdjustmentValue  Number `json:"interestAdjustmentValue"`
+	InterestPercentThreshold Number `json:"interestPercentThreshold"`
+	ThresholdType            string `json:"thresholdType"`
 }
 
 // TPlusData contains T+ loan package info.
@@ -187,30 +217,30 @@ type TPlusData struct {
 
 // TPlusPackage represents a single T+ loan package.
 type TPlusPackage struct {
-	FirstRate                                 float64       `json:"firstRate"`
-	ID                                        float64       `json:"id"`
+	FirstRate                                 Number        `json:"firstRate"`
+	ID                                        Number        `json:"id"`
 	Name                                      string        `json:"name"`
 	Status                                    string        `json:"status"`
 	UndueInterestType                         string        `json:"undueInterestType"`
 	UndueLadderValue                          []TPlusLadder `json:"undueLadderValue"`
-	OverdueInterest                           float64       `json:"overdueInterest"`
-	ExtensionInterest                         float64       `json:"extensionInterest"`
-	ExtensionInterestBeforeInterestSettlement float64       `json:"extensionInterestBeforeInterestSettlement"`
-	InterestCalculationBasis                  float64       `json:"interestCalculationBasis"`
-	UndueFee                                  float64       `json:"undueFee"`
-	OverdueFee                                float64       `json:"overdueFee"`
-	ExtensionFee                              float64       `json:"extensionFee"`
-	DebtCollectionFee                         float64       `json:"debtCollectionFee"`
+	OverdueInterest                           Number        `json:"overdueInterest"`
+	ExtensionInterest                         Number        `json:"extensionInterest"`
+	ExtensionInterestBeforeInterestSettlement Number        `json:"extensionInterestBeforeInterestSettlement"`
+	InterestCalculationBasis                  Number        `json:"interestCalculationBasis"`
+	UndueFee                                  Number        `json:"undueFee"`
+	OverdueFee                                Number        `json:"overdueFee"`
+	ExtensionFee                              Number        `json:"extensionFee"`
+	DebtCollectionFee                         Number        `json:"debtCollectionFee"`
 	Description                               string        `json:"description"`
 	ValidFrom                                 string        `json:"validFrom"`
 }
 
 // TPlusLadder represents a ladder interest rate tier.
 type TPlusLadder struct {
-	ID        float64 `json:"id"`
-	Rate      float64 `json:"rate"`
-	StartDate float64 `json:"startDate"`
-	DueDate   float64 `json:"dueDate"`
+	ID        Number `json:"id"`
+	Rate      Number `json:"rate"`
+	StartDate Number `json:"startDate"`
+	DueDate   Number `json:"dueDate"`
 }
 
 // --- Loans ---
@@ -223,23 +253,31 @@ type LoanResponse struct {
 
 // LoanItem represents a single loan.
 type LoanItem struct {
-	OpeningDate        string   `json:"openingDate"`
-	DueDate            string   `json:"dueDate"`
-	RenewTime          int      `json:"renewTime"`
-	MaxRenewTime       int      `json:"maxRenewTime"`
-	IsRenewable        bool     `json:"isRenewable"`
-	ReasonList         []string `json:"reasonList"`
-	Symbol             string   `json:"symbol"`
-	ID                 float64  `json:"id"`
-	AccountNo          string   `json:"accountNo"`
-	Principal          float64  `json:"principal"`
-	RemainingPrincipal float64  `json:"remainingPrincipal"`
-	Interest           float64  `json:"interest"`
-	Rate               float64  `json:"rate"`
-	Status             string   `json:"status"`
-	LoanDays           int      `json:"loanDays"`
-	MrxLoanID          float64  `json:"mrxLoanId"`
-	Fee                float64  `json:"fee"`
-	UndueLoanFee       float64  `json:"undueLoanFee"`
-	PricingPolicyType  string   `json:"pricingPolicyType"`
+	OpeningDate        string         `json:"openingDate"`
+	DueDate            string         `json:"dueDate"`
+	RenewTime          Number         `json:"renewTime"`
+	MaxRenewTime       Number         `json:"maxRenewTime"`
+	IsRenewable        bool           `json:"isRenewable"`
+	ReasonList         []string       `json:"reasonList"`
+	Symbol             string         `json:"symbol"`
+	ID                 Number         `json:"id"`
+	AccountNo          string         `json:"accountNo"`
+	Principal          Number         `json:"principal"`
+	RemainingPrincipal Number         `json:"remainingPrincipal"`
+	Interest           Number         `json:"interest"`
+	Rate               Number         `json:"rate"`
+	Status             string         `json:"status"`
+	LoanDays           Number         `json:"loanDays"`
+	MrxLoanID          Number         `json:"mrxLoanId"`
+	Fee                Number         `json:"fee"`
+	UndueLoanFee       Number         `json:"undueLoanFee"`
+	PricingPolicyType  string         `json:"pricingPolicyType"`
+	Insurance          *LoanInsurance `json:"insurance,omitempty"`
+}
+
+// LoanInsurance represents the margin-sure package attached to a loan.
+type LoanInsurance struct {
+	InsuranceName string `json:"insuranceName"`
+	InsuranceCode string `json:"insuranceCode"`
+	InsuranceFee  Number `json:"insuranceFee"`
 }

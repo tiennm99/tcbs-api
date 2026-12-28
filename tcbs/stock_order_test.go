@@ -64,7 +64,7 @@ func TestCancelOrder(t *testing.T) {
 		if r.Method != http.MethodPut {
 			t.Errorf("expected PUT, got %s", r.Method)
 		}
-		writeJSON(t, w, CancelOrderResponse{TotalCount: 1})
+		_, _ = w.Write([]byte(`{"error":"0","message":"OK"}`))
 	})
 
 	resp, err := client.CancelOrder(context.Background(), "ACC001", &CancelOrderRequest{
@@ -73,7 +73,7 @@ func TestCancelOrder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if resp.TotalCount != 1 {
-		t.Errorf("expected totalCount 1, got %d", resp.TotalCount)
+	if resp.Error != "0" || resp.Message != "OK" {
+		t.Errorf("unexpected response: %+v", resp)
 	}
 }

@@ -21,30 +21,33 @@ func (c *Client) GetStockPrices(ctx context.Context, tickers []string) ([]Market
 	return resp.Data, nil
 }
 
-// GetForeignRoom retrieves foreign investor room information.
-func (c *Client) GetForeignRoom(ctx context.Context, tickers []string) ([]ForeignRoomInfo, error) {
+// GetForeignRoom retrieves foreign investor room and a market snapshot for a
+// stock basket: 1 HOSE, 2 VN30, 3 HNX, 4 HNX30, 5 UPCOM, 10 Midcap, 11 VN100,
+// 12 VNAllShare, 13 VNSmallCap, 14 VNXAllShare, 15 VN50, 16 VNSI.
+func (c *Client) GetForeignRoom(ctx context.Context, index int) ([]ForeignRoomInfo, error) {
 	query := url.Values{}
-	query.Set("tickers", strings.Join(tickers, ","))
+	query.Set("index", fmt.Sprintf("%d", index))
 
-	var resp []ForeignRoomInfo
+	var resp ForeignRoomResponse
 	err := c.get(ctx, "/tartarus/v1/tickerSnaps", query, &resp)
 	if err != nil {
 		return nil, err
 	}
-	return resp, nil
+	return resp.Data, nil
 }
 
-// GetPutThroughInfo retrieves put-through match information.
-func (c *Client) GetPutThroughInfo(ctx context.Context, tickers []string) ([]PutThroughMatchInfo, error) {
+// GetPutThroughInfo retrieves put-through advertisements and matches for an
+// exchange: 1 HOSE, 2 HNX, 3 UPCOM.
+func (c *Client) GetPutThroughInfo(ctx context.Context, floor int) (*PutThroughResponse, error) {
 	query := url.Values{}
-	query.Set("tickers", strings.Join(tickers, ","))
+	query.Set("floor", fmt.Sprintf("%d", floor))
 
-	var resp []PutThroughMatchInfo
+	var resp PutThroughResponse
 	err := c.get(ctx, "/tartarus/v1/putThroughSnaps", query, &resp)
 	if err != nil {
 		return nil, err
 	}
-	return resp, nil
+	return &resp, nil
 }
 
 // IntradayHistoryParams holds parameters for GetIntradayHistory.
@@ -68,7 +71,7 @@ func (c *Client) GetIntradayHistory(ctx context.Context, params IntradayHistoryP
 	return &resp, nil
 }
 
-// GetSupplyDemand retrieves supply and demand data for a ticker (15-minute intervals).
+// GetSupplyDemand retrieves the daily supply and demand data for a ticker.
 // investorType is one of: "sheep", "wolf", "shark", "all".
 func (c *Client) GetSupplyDemand(ctx context.Context, ticker, investorType string) (*SupplyDemand15mResponse, error) {
 	query := url.Values{}
@@ -84,9 +87,12 @@ func (c *Client) GetSupplyDemand(ctx context.Context, ticker, investorType strin
 	return &resp, nil
 }
 
-// GetSupplyDemandExt retrieves extended supply and demand data for a ticker (15-minute intervals).
-func (c *Client) GetSupplyDemandExt(ctx context.Context, ticker, investorType string) (*SupplyDemand15mResponse, error) {
+// GetSupplyDemandExt retrieves intraday supply and demand data for a ticker.
+// timeWindow is the interval in minutes, 15 or 60.
+func (c *Client) GetSupplyDemandExt(ctx context.Context, ticker string, timeWindow int, investorType string) (*SupplyDemand15mResponse, error) {
 	query := url.Values{}
+	query.Set("timeWindow", fmt.Sprintf("%d", timeWindow))
+	query.Set("tWindow", "15") // the only value TCBS documents
 	if investorType != "" {
 		query.Set("type", investorType)
 	}

@@ -46,7 +46,11 @@ type OrderIDRef struct {
 }
 
 // CancelOrderResponse represents the response after cancelling stock orders.
+// The portal documents Error ("0" on success) and Message; an earlier edition
+// of the spec documents Data with one result per order.
 type CancelOrderResponse struct {
+	Error      string  `json:"error"`
+	Message    string  `json:"message"`
 	Object     string  `json:"object"`
 	PageSize   int     `json:"pageSize"`
 	PageIndex  int     `json:"pageIndex"`
@@ -70,52 +74,65 @@ type Detail struct {
 
 // --- Order Query ---
 
-// OrderSearchResponse represents the order book response.
+// OrderSearchResponse represents the order book response. The portal documents
+// Orders for GetOrders and Data for GetOrderByID; an earlier edition of the
+// spec documents Data for both.
 type OrderSearchResponse struct {
-	Object     string      `json:"object"`
-	PageSize   int         `json:"pageSize"`
-	PageIndex  int         `json:"pageIndex"`
-	TotalCount int         `json:"totalCount"`
-	Data       []OrderInfo `json:"data"`
+	Object     string         `json:"object"`
+	PageSize   int            `json:"pageSize"`
+	PageIndex  int            `json:"pageIndex"`
+	TotalCount int            `json:"totalCount"`
+	Data       []OrderInfo    `json:"data"`
+	Orders     []OrderSummary `json:"orders"`
+}
+
+// OrderSummary is a single order in the form the portal documents for GetOrders.
+type OrderSummary struct {
+	OrderID  string `json:"orderId"`
+	Symbol   string `json:"symbol"`
+	ExecType string `json:"execType"`
+	Price    Number `json:"price"`
+	Quantity Number `json:"quantity"`
+	Status   string `json:"status"`
 }
 
 // OrderInfo represents a single order in the order book.
 type OrderInfo struct {
-	Object      string  `json:"object"`
-	AccountNo   string  `json:"accountNo"`
-	OrderID     string  `json:"orderID"`
-	ExecType    string  `json:"execType"`
-	OrderQtty   float64 `json:"orderQtty"`
-	ExecQtty    float64 `json:"execQtty"`
-	CodeID      string  `json:"codeID"`
-	Symbol      string  `json:"symbol"`
-	PriceType   string  `json:"priceType"`
-	TxTime      string  `json:"txtime"`
-	TxDate      string  `json:"txdate"`
-	ExpDate     string  `json:"expDate"`
-	TimeType    string  `json:"timeType"`
-	OrStatus    string  `json:"orStatus"`
-	FeeAcr      float64 `json:"feeAcr"`
-	LimitPrice  float64 `json:"limitPrice"`
-	CancelQtty  float64 `json:"cancelQtty"`
-	RemainQtty  float64 `json:"remainQtty"`
-	Via         string  `json:"via"`
-	QuotePrice  float64 `json:"quotePrice"`
-	MatchPrice  float64 `json:"matchPrice"`
-	TradePlace  string  `json:"tradePlace"`
-	MatchType   string  `json:"matchType"`
-	IsDisposal  string  `json:"isDisposal"`
-	IsCancel    string  `json:"isCancel"`
-	IsAmend     string  `json:"isAmend"`
-	UserName    string  `json:"userName"`
-	OrsOrderID  string  `json:"orsOrderID"`
-	SecType     string  `json:"sectype"`
-	IsFOOrder   string  `json:"isFOOrder"`
-	OdTimeStamp string  `json:"odTimeStamp"`
-	MatchAmount float64 `json:"matchAmount"`
-	MMType      string  `json:"mmType"`
-	BRatio      float64 `json:"bRatio"`
-	TaxSellAmt  float64 `json:"taxSellAmout"` // note: typo in spec
+	Object      string `json:"object"`
+	AccountNo   string `json:"accountNo"`
+	OrderID     string `json:"orderID"`
+	ExecType    string `json:"execType"`
+	OrderQtty   Number `json:"orderQtty"`
+	ExecQtty    Number `json:"execQtty"`
+	CodeID      string `json:"codeID"`
+	Symbol      string `json:"symbol"`
+	PriceType   string `json:"priceType"`
+	TxTime      string `json:"txtime"`
+	TxDate      string `json:"txdate"`
+	ExpDate     string `json:"expDate"`
+	TimeType    string `json:"timeType"`
+	OrStatus    string `json:"orStatus"`
+	FeeAcr      Number `json:"feeAcr"`
+	LimitPrice  Number `json:"limitPrice"`
+	CancelQtty  Number `json:"cancelQtty"`
+	RemainQtty  Number `json:"remainQtty"`
+	Via         string `json:"via"`
+	QuotePrice  Number `json:"quotePrice"`
+	MatchPrice  Number `json:"matchPrice"`
+	TradePlace  string `json:"tradePlace"`
+	MatchType   string `json:"matchType"`
+	IsDisposal  string `json:"isDisposal"`
+	IsCancel    string `json:"isCancel"`
+	IsAmend     string `json:"isAmend"`
+	UserName    string `json:"userName"`
+	OrsOrderID  string `json:"orsOrderID"`
+	SecType     string `json:"sectype"`
+	IsFOOrder   string `json:"isFOOrder"`
+	OdTimeStamp string `json:"odTimeStamp"`
+	MatchAmount Number `json:"matchAmount"`
+	MMType      string `json:"mmType"`
+	BRatio      Number `json:"bRatio"`
+	TaxSellAmt  Number `json:"taxSellAmout"` // note: typo in spec
 }
 
 // --- Match Information ---
@@ -131,35 +148,41 @@ type CommandMatchInformationResponse struct {
 
 // CommandMatchInformationDetail represents a single matching detail.
 type CommandMatchInformationDetail struct {
-	OrderID    string  `json:"orderId"`
-	Side       string  `json:"side"`
-	Symbol     string  `json:"symbol"`
-	QuoteQtty  float64 `json:"quoteQtty"`
-	QuotePrice float64 `json:"quotePrice"`
-	TradeID    string  `json:"tradeId"`
-	Qtty       float64 `json:"qtty"`
-	Price      float64 `json:"price"`
-	TimeExec   float64 `json:"timeExec"`
+	OrderID    string `json:"orderId"`
+	Side       string `json:"side"`
+	Symbol     string `json:"symbol"`
+	QuoteQtty  Number `json:"quoteQtty"`
+	QuotePrice Number `json:"quotePrice"`
+	TradeID    string `json:"tradeId"`
+	Qtty       Number `json:"qtty"`
+	Price      Number `json:"price"`
+	TimeExec   Text   `json:"timeExec"`
 }
 
 // --- Purchasing Power ---
 
-// PurchasingPowerResponse represents purchasing power information.
+// PurchasingPowerResponse represents purchasing power information. The portal
+// documents PurchasingPower and MaxQuantity for GetPurchasingPower, and PP0 and
+// MaxQtty for the calls by symbol; the other fields come from an earlier
+// edition of the spec.
 type PurchasingPowerResponse struct {
-	AccountNo       string  `json:"accountNo"`
-	CustodyID       string  `json:"custodyID"`
-	Symbol          string  `json:"symbol"`
-	Price           float64 `json:"price"`
-	PP0             float64 `json:"pp0"`
-	PPSE            float64 `json:"ppse"`
-	PPSERef         float64 `json:"ppseref"`
-	MaxBuyQuantity  float64 `json:"maxBuyQuantity"`
-	RealMaxBuyQty   float64 `json:"realMaxBuyQuantity"`
-	MinBuyQuantity  float64 `json:"minBuyQuantity"`
-	MarginRatioLoan float64 `json:"marginRatioLoan"`
-	MarginPriceLoan float64 `json:"marginPriceLoan"`
-	RateBrkS        string  `json:"rateBrkS"`
-	RateBrkB        string  `json:"rateBrkB"`
+	PurchasingPower Number `json:"purchasingPower"`
+	MaxQuantity     Number `json:"maxQuantity"`
+	MaxQtty         Number `json:"maxQtty"`
+	AccountNo       string `json:"accountNo"`
+	CustodyID       string `json:"custodyID"`
+	Symbol          string `json:"symbol"`
+	Price           Number `json:"price"`
+	PP0             Number `json:"pp0"`
+	PPSE            Number `json:"ppse"`
+	PPSERef         Number `json:"ppseref"`
+	MaxBuyQuantity  Number `json:"maxBuyQuantity"`
+	RealMaxBuyQty   Number `json:"realMaxBuyQuantity"`
+	MinBuyQuantity  Number `json:"minBuyQuantity"`
+	MarginRatioLoan Number `json:"marginRatioLoan"`
+	MarginPriceLoan Number `json:"marginPriceLoan"`
+	RateBrkS        Text   `json:"rateBrkS"`
+	RateBrkB        Text   `json:"rateBrkB"`
 }
 
 // --- Margin ---

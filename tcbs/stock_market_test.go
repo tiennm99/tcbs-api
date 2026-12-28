@@ -79,20 +79,6 @@ func TestGetSupplyDemand(t *testing.T) {
 	}
 }
 
-func TestGetSupplyDemandExt(t *testing.T) {
-	client, _ := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/nyx/v1/intraday/FPT/bsa-ext" {
-			t.Errorf("unexpected path: %s", r.URL.Path)
-		}
-		writeJSON(t, w, SupplyDemand15mResponse{Ticker: "FPT"})
-	})
-
-	_, err := client.GetSupplyDemandExt(context.Background(), "FPT", "")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-}
-
 func TestGetSupplyDemandMonth(t *testing.T) {
 	client, _ := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/nyx/v1/intraday/FPT/bsa-month" {
@@ -107,30 +93,48 @@ func TestGetSupplyDemandMonth(t *testing.T) {
 	}
 }
 
-func TestGetForeignRoom(t *testing.T) {
-	client, _ := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(t, w, []ForeignRoomInfo{{Ticker: "FPT", TotalRoom: 1000}})
-	})
+func TestGetSupplyDemandExt(t *testing.T) {
+	client, last, _ := serve(t, `{"ticker":"FPT","data":[{"bu":1000,"sms":3000000,"s":1640995200000},{"sms":"5"}]}`)
 
-	resp, err := client.GetForeignRoom(context.Background(), []string{"FPT"})
+	resp, err := client.GetSupplyDemandExt(context.Background(), "FPT", 60, "")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(resp) != 1 || resp[0].Ticker != "FPT" {
+	if last.URL.Path != "/nyx/v1/intraday/FPT/bsa-ext" || last.URL.RawQuery != "tWindow=15&timeWindow=60" {
+		t.Errorf("unexpected request: %s", last.URL)
+	}
+	if len(resp.Data) != 2 || resp.Data[0].SMS != 3000000 || resp.Data[1].SMS != 5 {
+		t.Errorf("unexpected response: %+v", resp)
+	}
+}
+
+func TestGetForeignRoom(t *testing.T) {
+	client, last, _ := serve(t, `{"tradingDate":"07/08/2025","data":[{"symbol":"CRE","room":"44386227","totalVolume":620700}]}`)
+
+	resp, err := client.GetForeignRoom(context.Background(), 2)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if last.URL.RawQuery != "index=2" {
+		t.Errorf("unexpected query: %s", last.URL.RawQuery)
+	}
+	if len(resp) != 1 || resp[0].Symbol != "CRE" || resp[0].Room != "44386227" || resp[0].TotalVolume != 620700 {
 		t.Errorf("unexpected response: %+v", resp)
 	}
 }
 
 func TestGetPutThroughInfo(t *testing.T) {
-	client, _ := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
-		writeJSON(t, w, []PutThroughMatchInfo{{Symbol: "FPT", Vol: 500}})
-	})
+	client, last, _ := serve(t, `{"buyAdv":[{"symbol":"DHT","side":"B","status":1}],"sellAdv":[{"symbol":"TCB","side":"S"}],
+		"match":[{"symbol":"TCB","val":117275000}]}`)
 
-	resp, err := client.GetPutThroughInfo(context.Background(), []string{"FPT"})
+	resp, err := client.GetPutThroughInfo(context.Background(), 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if len(resp) != 1 || resp[0].Symbol != "FPT" {
+	if last.URL.RawQuery != "floor=1" {
+		t.Errorf("unexpected query: %s", last.URL.RawQuery)
+	}
+	if len(resp.BuyAdv) != 1 || len(resp.SellAdv) != 1 || len(resp.Match) != 1 || resp.Match[0].Val != 117275000 {
 		t.Errorf("unexpected response: %+v", resp)
 	}
 }
